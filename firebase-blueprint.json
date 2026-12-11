@@ -1,0 +1,131 @@
+{
+  "entities": {
+    "HardwareDevice": {
+      "title": "HardwareDevice",
+      "description": "Global claim lock and live power status for a smart switch hardware unit.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who claimed this switch."
+        },
+        "deviceCode": {
+          "type": "string",
+          "description": "Uppercase hardware serial/device identifier from the switch sticker."
+        },
+        "claimCode": {
+          "type": "string",
+          "description": "6-character uppercase alphanumeric claim code."
+        },
+        "powerOn": {
+          "type": "boolean",
+          "description": "Current relay power state (true = ON, false = OFF)."
+        },
+        "online": {
+          "type": "boolean",
+          "description": "Wi-Fi connectivity status of the smart switch."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when device was claimed (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest state update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "ownerId",
+        "deviceCode",
+        "claimCode",
+        "powerOn",
+        "online",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserDevice": {
+      "title": "UserDevice",
+      "description": "User-scoped smart switch configuration, room grouping, load rating, and control state.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the device owner."
+        },
+        "deviceCode": {
+          "type": "string",
+          "description": "Uppercase hardware serial/device identifier."
+        },
+        "claimCode": {
+          "type": "string",
+          "description": "6-character uppercase claim code used to pair the device."
+        },
+        "name": {
+          "type": "string",
+          "description": "Friendly display name assigned by the user."
+        },
+        "room": {
+          "type": "string",
+          "description": "Room or zone name where the switch is installed."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["LIGHT", "FAN", "OUTLET", "AC", "APPLIANCE"],
+          "description": "Connected load category."
+        },
+        "powerOn": {
+          "type": "boolean",
+          "description": "Current switch ON/OFF state."
+        },
+        "online": {
+          "type": "boolean",
+          "description": "Whether the switch is reachable on Wi-Fi."
+        },
+        "wattage": {
+          "type": "integer",
+          "description": "Rated wattage of the connected load in watts (0-5000)."
+        },
+        "claimedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when claimed (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "deviceCode",
+        "claimCode",
+        "name",
+        "room",
+        "category",
+        "powerOn",
+        "online",
+        "wattage",
+        "claimedAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/devices/{deviceId}": {
+      "schema": {
+        "$ref": "#/entities/HardwareDevice"
+      },
+      "description": "Global device claim registry enforcing single-owner hardware locks."
+    },
+    "/users/{userId}/devices/{deviceId}": {
+      "schema": {
+        "$ref": "#/entities/UserDevice"
+      },
+      "description": "User's personal smart switch dashboard items scoped by UID."
+    }
+  }
+}

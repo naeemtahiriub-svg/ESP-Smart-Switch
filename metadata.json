@@ -1,0 +1,8 @@
+{
+  "name": "Remix ESP Smart Switch",
+  "description": "SmartSwitch — Claim, organize, and control your Wi-Fi smart switches with real-time cloud sync and device claiming.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

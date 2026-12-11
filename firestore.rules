@@ -1,0 +1,123 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 6 && id.size() <= 64 && id.matches('^[A-Za-z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidHardwareDevice(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             data.deviceCode is string && data.deviceCode.size() >= 6 && data.deviceCode.size() <= 32 &&
+             data.deviceCode.matches('^[A-Z0-9_\\-]+$') &&
+             data.claimCode is string && data.claimCode.size() == 6 &&
+             data.claimCode.matches('^[A-Z0-9]{6}$') &&
+             data.powerOn is bool &&
+             data.online is bool;
+    }
+
+    function isValidUserDevice(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.deviceCode is string && data.deviceCode.size() >= 6 && data.deviceCode.size() <= 32 &&
+             data.deviceCode.matches('^[A-Z0-9_\\-]+$') &&
+             data.claimCode is string && data.claimCode.size() == 6 &&
+             data.claimCode.matches('^[A-Z0-9]{6}$') &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 40 &&
+             data.room is string && data.room.size() >= 1 && data.room.size() <= 30 &&
+             data.category in ['LIGHT', 'FAN', 'OUTLET', 'AC', 'APPLIANCE'] &&
+             data.powerOn is bool &&
+             data.online is bool &&
+             data.wattage is int && data.wattage >= 0 && data.wattage <= 5000;
+    }
+
+    match /devices/{deviceId} {
+      allow get: if isSignedIn() && isValidId(deviceId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+
+      allow create: if isSignedIn() &&
+                       isValidId(deviceId) &&
+                       incoming().keys().hasAll(['ownerId', 'deviceCode', 'claimCode', 'powerOn', 'online', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['ownerId', 'deviceCode', 'claimCode', 'powerOn', 'online', 'createdAt', 'updatedAt']) &&
+                       incoming().ownerId == request.auth.uid &&
+                       incoming().deviceCode == deviceId &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidHardwareDevice(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(deviceId) &&
+                       existing().ownerId == request.auth.uid &&
+                       incoming().ownerId == existing().ownerId &&
+                       incoming().deviceCode == existing().deviceCode &&
+                       incoming().claimCode == existing().claimCode &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidHardwareDevice(incoming()) &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly(['powerOn', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['online', 'updatedAt'])
+                       );
+
+      allow delete: if isSignedIn() && isValidId(deviceId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /users/{userId}/devices/{deviceId} {
+      allow get: if isOwner(userId) && isValidId(deviceId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(deviceId) &&
+                       incoming().keys().hasAll(['userId', 'deviceCode', 'claimCode', 'name', 'room', 'category', 'powerOn', 'online', 'wattage', 'claimedAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'deviceCode', 'claimCode', 'name', 'room', 'category', 'powerOn', 'online', 'wattage', 'claimedAt', 'updatedAt']) &&
+                       incoming().userId == userId &&
+                       incoming().deviceCode == deviceId &&
+                       incoming().claimedAt is timestamp &&
+                       incoming().claimedAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidUserDevice(incoming()) &&
+                       existsAfter(/databases/$(database)/documents/devices/$(deviceId)) &&
+                       getAfter(/databases/$(database)/documents/devices/$(deviceId)).data.ownerId == userId;
+
+      allow update: if isOwner(userId) &&
+                       isValidId(deviceId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().deviceCode == existing().deviceCode &&
+                       incoming().claimCode == existing().claimCode &&
+                       incoming().claimedAt == existing().claimedAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidUserDevice(incoming()) &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly(['powerOn', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'room', 'category', 'wattage', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['online', 'updatedAt'])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(deviceId);
+    }
+  }
+}

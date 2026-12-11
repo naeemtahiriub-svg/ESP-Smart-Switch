@@ -1,0 +1,23 @@
+<resources>
+    <string name="app_name">SmartSwitch</string>
+    <string name="auth_headline">SmartSwitch Control</string>
+    <string name="auth_subtitle">Claim your Wi-Fi switches with your sticker ID and control every room in real time.</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="sign_out">Sign out</string>
+    <string name="dashboard_title">My Switches</string>
+    <string name="add_device_title">Claim SmartSwitch</string>
+    <string name="device_detail_title">Switch Control</string>
+    <string name="claim_device_cta">Claim Device</string>
+    <string name="empty_devices_title">No switches claimed yet</string>
+    <string name="empty_devices_body">Tap Claim Switch and enter the Device ID and 6-character Claim Code printed on your smart switch sticker.</string>
+    <string name="cd_back">Navigate back</string>
+    <string name="cd_add_device">Claim a new smart switch</string>
+    <string name="cd_sign_out">Sign out</string>
+    <string name="cd_power_toggle">Toggle switch power</string>
+    <string name="cd_hero_banner">Smart home wall switch panel</string>
+    <string name="continue_visit_mode">Continue in Visit Mode</string>
+    <string name="visit_mode_subtitle">Use the full app locally without signing in</string>
+    <string name="visit_mode_badge">Visit Mode · Local</string>
+    <string name="load_demo_switches">Load Demo Switches</string>
+    <string name="cd_exit_visit_mode">Exit Visit Mode and sign in</string>
+</resources>
