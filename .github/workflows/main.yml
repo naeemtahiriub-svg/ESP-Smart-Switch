@@ -28,6 +28,17 @@ jobs:
               -dname "CN=Android Debug,O=Android,C=US"
           fi
 
+      - name: Add missing default_web_client_id
+        run: |
+          if [ ! -f app/google-services.json ]; then
+            mkdir -p app/src/main/res/values
+            cat << 'EOF' > app/src/main/res/values/ci_google_signin.xml
+          <resources>
+              <string name="default_web_client_id" translatable="false">https://googleusercontent.com</string>
+          </resources>
+          EOF
+          fi
+
       - name: Gradle permission
         run: chmod +x gradlew
 
